@@ -5,6 +5,8 @@ import android.net.Uri;
 
 import androidx.collection.ArraySet;
 
+import org.tinylog.Logger;
+
 import java.util.Set;
 
 import lombok.Getter;
@@ -39,6 +41,7 @@ public abstract class RtspPlayer {
         return attachedPlayerView != null;
     }
     public final void attachView(PlayerView view) {
+        Logger.debug("attachView, isViewAttached=" + isViewAttached());
         if(isViewAttached())
             detachView();
         this.attachedPlayerView = view;
@@ -46,10 +49,12 @@ public abstract class RtspPlayer {
         view.registerSurfaceLifecycleListener(this.surfaceLifecycleListener, true);
         this.videoInfoChangeListener = view.getVideoInfoChangeListener();
         if(this.videoInfoChangeListener != null) {
+            Logger.debug("attachView: notifyVideoInfoIfAvailable()");
             this.notifyVideoInfoIfAvailable();
         }
     }
     public final void detachView() {
+        Logger.debug("detachView, isSurfaceAttached=" + isSurfaceAttached());
         if(isSurfaceAttached())
             this.detachSurface();
         unregisterEventListener(attachedPlayerView.getPlayerEventListener());
@@ -58,6 +63,7 @@ public abstract class RtspPlayer {
         this.videoInfoChangeListener = null;
     }
     protected final void onNewNewVideoLayout(VideoLayout videoLayout) {
+        Logger.debug("onNewNewVideoLayout(" + videoLayout.toString() + ")");
         if(!isViewAttached() || this.videoInfoChangeListener == null)
             return;
         this.videoInfoChangeListener.onVideoLayoutChanged(videoLayout);

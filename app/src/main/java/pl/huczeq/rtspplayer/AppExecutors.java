@@ -5,7 +5,12 @@ import android.os.Looper;
 
 import androidx.annotation.CallSuper;
 
+import com.google.common.util.concurrent.ThreadFactoryBuilder;
+
+import org.tinylog.Logger;
+
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
@@ -23,16 +28,13 @@ public class AppExecutors {
     protected final AppExecutor mainThread;
 
     public AppExecutors() {
-        this.diskIO = new AppExecutor(Executors.newFixedThreadPool(1));
-        this.dbIO = new AppExecutor(Executors.newFixedThreadPool(1));
-        this.bgThread = new AppExecutor(Executors.newFixedThreadPool(1));
-        this.mainThread = new AppExecutor(new MainThreadExecutor());
+        this(new MainThreadExecutor());
     }
     
     protected AppExecutors(Executor mainThreadExecutor) {
-        this.diskIO = new AppExecutor(Executors.newFixedThreadPool(1));
-        this.dbIO = new AppExecutor(Executors.newFixedThreadPool(1));
-        this.bgThread = new AppExecutor(Executors.newFixedThreadPool(1));
+        this.diskIO = new AppExecutor(Executors.newFixedThreadPool(1, new ThreadFactoryBuilder().setNameFormat("DISK-THREAD").setUncaughtExceptionHandler((thread, throwable) -> Logger.error(throwable)).build()));
+        this.dbIO = new AppExecutor(Executors.newFixedThreadPool(1, new ThreadFactoryBuilder().setNameFormat("DB-THREAD").setUncaughtExceptionHandler((thread, throwable) -> Logger.error(throwable)).build()));
+        this.bgThread = new AppExecutor(Executors.newFixedThreadPool(1, new ThreadFactoryBuilder().setNameFormat("BG-THREAD").setUncaughtExceptionHandler((thread, throwable) -> Logger.error(throwable)).build()));
         this.mainThread = new AppExecutor(mainThreadExecutor);
     }
 

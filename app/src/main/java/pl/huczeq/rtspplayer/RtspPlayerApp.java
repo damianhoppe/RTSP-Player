@@ -2,16 +2,27 @@ package pl.huczeq.rtspplayer;
 
 import android.app.Application;
 import android.content.Context;
+import android.content.SharedPreferences;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import org.tinylog.Logger;
+import org.tinylog.configuration.Configuration;
+
+import java.io.File;
 
 import javax.inject.Inject;
 
 import dagger.hilt.android.HiltAndroidApp;
+import io.reactivex.rxjava3.functions.Consumer;
 import io.reactivex.rxjava3.plugins.RxJavaPlugins;
 import pl.huczeq.rtspplayer.data.sources.cache.ThumbnailCache;
 import pl.huczeq.rtspplayer.domain.CameraThumbnailsIntegrityHelper;
 import pl.huczeq.rtspplayer.domain.StartingCameraIntegrityHelper;
 import pl.huczeq.rtspplayer.ui.start.DataMigrationViewModel;
 import pl.huczeq.rtspplayer.util.AppForegroundDetector;
+import pl.huczeq.rtspplayer.util.AppLogger;
 
 @HiltAndroidApp
 public class RtspPlayerApp extends Application {
@@ -38,7 +49,9 @@ public class RtspPlayerApp extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
-        RxJavaPlugins.setErrorHandler(Throwable::printStackTrace);
+        AppLogger.configure(this);
+        Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> Logger.error(throwable));
+        RxJavaPlugins.setErrorHandler(Logger::error);
         this.appThemeHelper.applyDarkLightTheme();
         this.dataMigrationManager.startProcessing();
         registerActivityLifecycleCallbacks(appForegroundDetector);

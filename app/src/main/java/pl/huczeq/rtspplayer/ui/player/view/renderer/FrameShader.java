@@ -2,6 +2,8 @@ package pl.huczeq.rtspplayer.ui.player.view.renderer;
 
 import android.opengl.GLES20;
 
+import org.tinylog.Logger;
+
 public class FrameShader extends Shader {
 
     public static final String vertexShader =
@@ -82,6 +84,8 @@ public class FrameShader extends Shader {
         );
 
         boolean highpSupported = precision[0] > 0;
+
+        Logger.debug("highpSupported=" + highpSupported);
 
         if (!highpSupported) {
             return shaderSource.replace(

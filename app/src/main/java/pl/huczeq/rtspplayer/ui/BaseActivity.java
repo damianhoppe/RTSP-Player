@@ -1,14 +1,19 @@
 package pl.huczeq.rtspplayer.ui;
 
 import android.graphics.drawable.Drawable;
+import android.os.Bundle;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 
 import androidx.annotation.CallSuper;
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
+
+import org.tinylog.Logger;
 
 import javax.inject.Inject;
 
@@ -25,6 +30,17 @@ public abstract class BaseActivity extends AppCompatActivity {
 
     @Inject
     protected Settings settings;
+
+    @Override
+    protected void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Thread.setDefaultUncaughtExceptionHandler(new Thread.UncaughtExceptionHandler() {
+            @Override
+            public void uncaughtException(@NonNull Thread thread, @NonNull Throwable throwable) {
+                Logger.error(throwable);
+            }
+        });
+    }
 
     @Override
     public void setContentView(int layoutResID) {

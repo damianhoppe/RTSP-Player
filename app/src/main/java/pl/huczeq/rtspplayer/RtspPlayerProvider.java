@@ -1,5 +1,7 @@
 package pl.huczeq.rtspplayer;
 
+import org.tinylog.Logger;
+
 import javax.inject.Inject;
 
 import pl.huczeq.rtspplayer.Settings;
@@ -20,6 +22,7 @@ public class RtspPlayerProvider {
     public RtspPlayerProvider() {}
 
     public RtspPlayer build(String... args) {
+        Logger.debug("Library " + (settings.useExoPlayer()? "ExoPlayer" : "VLC"));
         if(settings.useExoPlayer())
             return exoFactory.build(args);
         return vlcFactory.build(args);

@@ -18,18 +18,13 @@ import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.exoplayer.rtsp.RtspMediaSource;
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory;
 import androidx.media3.exoplayer.source.MediaSource;
-import androidx.media3.exoplayer.util.EventLogger;
 
-import com.google.common.util.concurrent.ThreadFactoryBuilder;
-
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import org.tinylog.Logger;
 
 import dagger.assisted.Assisted;
 import dagger.assisted.AssistedFactory;
 import dagger.assisted.AssistedInject;
 import dagger.hilt.android.qualifiers.ApplicationContext;
-import pl.huczeq.rtspplayer.Settings;
 import pl.huczeq.rtspplayer.player.PlayerEventListener;
 import pl.huczeq.rtspplayer.player.RtspPlayer;
 import pl.huczeq.rtspplayer.player.VideoLayout;
@@ -50,6 +45,7 @@ public class ExoPlayerImpl extends RtspPlayer {
 
             @Override
             public void onRenderedFirstFrame() {
+                Logger.debug("onRenderedFirstFrame");
                 Player.Listener.super.onRenderedFirstFrame();
                 if(eventListeners.isEmpty())
                     return;
@@ -60,6 +56,7 @@ public class ExoPlayerImpl extends RtspPlayer {
 
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
+                Logger.debug("onIsPlayingChanged(" + isPlaying + ")");
                 Player.Listener.super.onIsPlayingChanged(isPlaying);
                 if(eventListeners.isEmpty())
                     return;
@@ -72,6 +69,7 @@ public class ExoPlayerImpl extends RtspPlayer {
 
             @Override
             public void onPlayerError(PlaybackException error) {
+                Logger.debug("onPlayerError(" + error.errorCode + "/" + error.getErrorCodeName() + ")");
                 Player.Listener.super.onPlayerError(error);
                 if(eventListeners.isEmpty())
                     return;
@@ -82,6 +80,12 @@ public class ExoPlayerImpl extends RtspPlayer {
 
             @Override
             public void onPlayerErrorChanged(@Nullable PlaybackException error) {
+                if(error == null) {
+                    Logger.debug("onPlayerErrorChanged(null)");
+                    return;
+                }else {
+                    Logger.debug("onPlayerErrorChanged(" + error.errorCode + "/" + error.getErrorCodeName() + ")");
+                }
                 Player.Listener.super.onPlayerErrorChanged(error);
                 Player.Listener.super.onPlayerError(error);
                 if(eventListeners.isEmpty())
@@ -93,16 +97,16 @@ public class ExoPlayerImpl extends RtspPlayer {
 
             @Override
             public void onVideoSizeChanged(VideoSize videoSize) {
+                Logger.debug("onVideoSizeChanged(" + videoSize.width + " x " + videoSize.height + ")");
                 Player.Listener.super.onVideoSizeChanged(videoSize);
                 ExoPlayerImpl.this.onNewNewVideoLayout(new VideoLayout(videoSize.width, videoSize.height));
             }
         });
-
-        player.addAnalyticsListener(new EventLogger());
     }
 
     @Override
     public void loadMedia(RtspMedia rtspMedia) {
+        Logger.debug("loadMedia");
         if(player.isPlaying())
             player.stop();
 
@@ -160,6 +164,7 @@ public class ExoPlayerImpl extends RtspPlayer {
 
     @Override
     public void attachSurface(SurfaceTexture surfaceTexture) {
+        Logger.debug("attachSurface");
         if(isSurfaceAttached()) {
            detachSurface();
         }
@@ -169,6 +174,7 @@ public class ExoPlayerImpl extends RtspPlayer {
 
     @Override
     public void detachSurface() {
+        Logger.debug("detachSurface");
         player.clearVideoSurface();
         this.surface.release();
         this.surface = null;
@@ -176,6 +182,7 @@ public class ExoPlayerImpl extends RtspPlayer {
 
     @Override
     public void play() {
+        Logger.debug("play, playbackState=" + player.getPlaybackState());
         if(player.getPlaybackState() == Player.STATE_IDLE)
             player.prepare();
         player.play();
@@ -183,16 +190,19 @@ public class ExoPlayerImpl extends RtspPlayer {
 
     @Override
     public void pause() {
+        Logger.debug("pause");
         player.pause();
     }
 
     @Override
     public void stop() {
+        Logger.debug("stop");
         player.stop();
     }
 
     @Override
     public void release() {
+        Logger.debug("release");
         player.release();
     }
 

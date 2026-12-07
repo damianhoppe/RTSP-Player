@@ -163,6 +163,11 @@
             app:title="@string/label_url_add_model_form"
             app:summary="@string/summary_url_add_model_form"
             app:iconSpaceReserved="false"/>
+        <Preference
+            app:key="exportLogs"
+            app:title="Export logs"
+            app:summary="Export logs"
+            app:iconSpaceReserved="false"/>
     </PreferenceCategory>
 
     <PreferenceCategory

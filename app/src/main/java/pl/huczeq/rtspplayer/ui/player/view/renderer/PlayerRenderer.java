@@ -9,6 +9,8 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 
+import org.tinylog.Logger;
+
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -53,6 +55,7 @@ public class PlayerRenderer implements GLSurfaceView.Renderer, VideoInfoChangeLi
 
     @Override
     public void onSurfaceCreated(GL10 gl, EGLConfig eglConfig) {
+        Logger.debug("onSurfaceCreated");
         GLES20.glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
         GLES20.glDisable(GLES20.GL_DEPTH_TEST);
 
@@ -100,6 +103,12 @@ public class PlayerRenderer implements GLSurfaceView.Renderer, VideoInfoChangeLi
         if(!firstSurfaceReceived ||
                 videoWidth*videoHeight==0 ||
                 renderFramesFromTimestamp > surfaceTexture.getTimestamp()) {
+            if(!firstSurfaceReceived)
+                Logger.debug("glFlush due: firstSurfaceReceived");
+            else if(videoWidth*videoHeight==0)
+                Logger.debug("glFlush due: size = " + videoWidth + " x " + videoHeight);
+            else if(videoWidth*videoHeight==0)
+                Logger.debug("glFlush due: timestamp=" + surfaceTexture.getTimestamp() + ", l=" + renderFramesFromTimestamp);
             GLES20.glFlush();
             return;
         }
@@ -134,6 +143,7 @@ public class PlayerRenderer implements GLSurfaceView.Renderer, VideoInfoChangeLi
 
     @Override
     public void onSurfaceChanged(GL10 gl, int width, int height) {
+        Logger.debug("onSurfaceChanged(" + width + ", " + height + ")");
         GLES20.glViewport(0, 0, width, height);
         this.viewportWidth = width;
         this.viewportHeight = height;
@@ -202,6 +212,7 @@ public class PlayerRenderer implements GLSurfaceView.Renderer, VideoInfoChangeLi
 
     @Override
     public void onVideoLayoutChanged(VideoLayout videoLayout) {
+        Logger.debug("onVideoLayoutChanged(" + videoLayout.toString() + ")");
         this.frame.setTextureScale((float) videoLayout.getVisibleWidth()/videoLayout.getWidth(), (float) videoLayout.getVisibleHeight()/videoLayout.getHeight());
         videoWidth = videoLayout.getVisibleWidth();
         videoHeight = videoLayout.getVisibleHeight();
@@ -220,12 +231,14 @@ public class PlayerRenderer implements GLSurfaceView.Renderer, VideoInfoChangeLi
     }
 
     public void clearSurface() {
+        Logger.debug("clearSurface");
         this.firstFrameRendered = false;
         this.firstSurfaceReceived = false;
         renderFramesFromTimestamp = Long.MAX_VALUE;
     }
     public void drawOnlyNewFrames() {
         renderFramesFromTimestamp = System.nanoTime();
+        Logger.debug("drawOnlyNewFrames, renderFramesFromTimestamp=" + renderFramesFromTimestamp);
     }
 
     public void captureFrame(int captureFrameIndex) {

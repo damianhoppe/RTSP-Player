@@ -3,8 +3,11 @@ package pl.huczeq.rtspplayer.player.vlc;
 import android.content.Context;
 import android.graphics.SurfaceTexture;
 
+import androidx.annotation.NonNull;
+
 import com.google.common.util.concurrent.ThreadFactoryBuilder;
 
+import org.tinylog.Logger;
 import org.videolan.libvlc.LibVLC;
 import org.videolan.libvlc.Media;
 import org.videolan.libvlc.MediaPlayer;
@@ -26,7 +29,8 @@ public class VlcPlayerImpl extends RtspPlayer {
 
     private static final String TAG = "VlcRtspPlayer";
 
-    private ExecutorService executor = Executors.newSingleThreadExecutor(new ThreadFactoryBuilder().setNameFormat(TAG + "-THREAD").build());
+    private ExecutorService executor = Executors.newSingleThreadExecutor(new ThreadFactoryBuilder().setNameFormat(TAG + "-THREAD")
+            .setUncaughtExceptionHandler((thread, throwable) -> Logger.error(throwable)).build());
     private Settings settings;
 
     private LibVLC libVLC;
@@ -56,26 +60,32 @@ public class VlcPlayerImpl extends RtspPlayer {
 
                 switch (event.type) {
                     case MediaPlayer.Event.Vout:
+                        Logger.debug("onEvent(Vout)");
                         if(event.getVoutCount() > 0)
                             for(PlayerEventListener listener : eventListeners) {
                                 listener.onStartRendering();
                             }
                         break;
                     case MediaPlayer.Event.Playing:
+                        Logger.debug("onEvent(Playing)");
                         for(PlayerEventListener listener : eventListeners) {
                             listener.onPlaying();
                         }
                         break;
                     case MediaPlayer.Event.EndReached:
+                        Logger.debug("onEvent(EndReached)");
                         for(PlayerEventListener listener : eventListeners) {
                             listener.onEndReached();
                         }
                         break;
                     case MediaPlayer.Event.EncounteredError:
+                        Logger.debug("onEvent(EncounteredError)");
                         for(PlayerEventListener listener : eventListeners) {
                             listener.onEncounteredError();
                         }
                         break;
+                    default:
+                        Logger.debug("onEvent(" + event.type + ")");
                 }
             }
         });
@@ -83,6 +93,7 @@ public class VlcPlayerImpl extends RtspPlayer {
 
     @Override
     public void loadMedia(RtspMedia rtspMedia) {
+        Logger.debug("loadMedia");
         executor.execute(() -> {
             if(libVLC.isReleased())
                 return;
@@ -114,6 +125,7 @@ public class VlcPlayerImpl extends RtspPlayer {
 
     @Override
     public void attachSurface(SurfaceTexture surfaceTexture) {
+        Logger.debug("attachSurface");
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -128,6 +140,7 @@ public class VlcPlayerImpl extends RtspPlayer {
 
     @Override
     public void detachSurface() {
+        Logger.debug("detachSurface");
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -138,6 +151,7 @@ public class VlcPlayerImpl extends RtspPlayer {
 
     @Override
     public void play() {
+        Logger.debug("play");
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -148,6 +162,7 @@ public class VlcPlayerImpl extends RtspPlayer {
 
     @Override
     public void pause() {
+        Logger.debug("pause");
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -158,6 +173,7 @@ public class VlcPlayerImpl extends RtspPlayer {
 
     @Override
     public void stop() {
+        Logger.debug("stop");
         executor.execute(new Runnable() {
             @Override
             public void run() {
@@ -168,6 +184,7 @@ public class VlcPlayerImpl extends RtspPlayer {
 
     @Override
     public void release() {
+        Logger.debug("release");
         executor.execute(new Runnable() {
             @Override
             public void run() {

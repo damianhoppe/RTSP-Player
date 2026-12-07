@@ -16,6 +16,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.collection.ArraySet;
 
+import org.tinylog.Logger;
+
 import java.util.Set;
 
 import lombok.Getter;
@@ -41,6 +43,7 @@ public class PlayerView extends FrameLayout implements VideoInfoChangeListenerPr
     private final PlayerEventListener playerEventListener = new PlayerEventListener() {
         @Override
         public void onStartRendering() {
+            Logger.debug("onStartRendering");
             playerSurfaceView.drawOnlyNewFrames();
             transformController.ensureValidVideoTransform();
         }
@@ -84,6 +87,7 @@ public class PlayerView extends FrameLayout implements VideoInfoChangeListenerPr
         this.playerSurfaceView.setOnSurfaceCreatedListener(new PlayerRendererCallback() {
             @Override
             public void onSurfaceCreated(SurfaceTexture surfaceTexture) {
+                Logger.debug("onSurfaceCreated");
                 for(SurfaceLifecycleListener listener : surfaceLifecycleListeners) {
                     listener.onSurfaceCreated(surfaceTexture);
                 }
@@ -234,9 +238,16 @@ public class PlayerView extends FrameLayout implements VideoInfoChangeListenerPr
     private final VideoInfoChangeListener videoInfoChangeListener = new VideoInfoChangeListener() {
         @Override
         public void onVideoLayoutChanged(VideoLayout videoLayout) {
-            PlayerView.this.videoLayout = videoLayout;
-            playerSurfaceView.onVideoLayoutChanged(videoLayout);
-            updateSurfaceSize();
+            Logger.debug("post onVideoLayoutChanged(" + videoLayout.toString() + ")");
+            post(new Runnable() {
+                @Override
+                public void run() {
+                    Logger.debug("onVideoLayoutChanged(" + videoLayout.toString() + ")");
+                    PlayerView.this.videoLayout = videoLayout;
+                    playerSurfaceView.onVideoLayoutChanged(videoLayout);
+                    updateSurfaceSize();
+                }
+            });
         }
     };
 
@@ -244,30 +255,43 @@ public class PlayerView extends FrameLayout implements VideoInfoChangeListenerPr
     @Override
     protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
         super.onLayout(changed, left, top, right, bottom);
+        Logger.debug("onLayout(" + changed + "," + left + "," + top + "," + right + "," + bottom + ")");
         if(changed)
             updateSurfaceSize();
     }
 
     private void updateSurfaceSize() {
+        Logger.debug("updateSurfaceSize");
         if(videoLayout == null)
             return;
 
         int width = getWidth();
         int height = getHeight();
 
-        float videoAspectRatio = videoLayout.getHeightToWidthRatio();
-        float surfaceAspectRatio = (float)height / width;
-
-        float aspectDeformation = videoAspectRatio / surfaceAspectRatio - 1;
-        if(aspectDeformation < 0) {
-            height = (int) (width * videoAspectRatio);
+        if(width <= 0 || height <= 0) {
+            width = 1;
+            height = 1;
         }else {
-            width = (int) (height / videoAspectRatio);
+            float videoAspectRatio = videoLayout.getHeightToWidthRatio();
+            float surfaceAspectRatio = (float)height / width;
+
+            float aspectDeformation = videoAspectRatio / surfaceAspectRatio - 1;
+            if(aspectDeformation < 0) {
+                height = (int) (width * videoAspectRatio);
+            }else {
+                width = (int) (height / videoAspectRatio);
+            }
         }
+
+        Logger.debug("updateSurfaceSize, newSize=" + width + " x " + height);
 
         FrameLayout.LayoutParams params =
                 (FrameLayout.LayoutParams) playerSurfaceView.getLayoutParams();
 
+        if(params.width == width && params.height == height) {
+            Logger.debug("Skipping setLayoutParams");
+            return;
+        }
         params.width = width;
         params.height = height;
         params.gravity = Gravity.CENTER;

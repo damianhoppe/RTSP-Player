@@ -4,8 +4,10 @@ import android.app.Activity;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResult;
 import androidx.activity.result.ActivityResultCallback;
@@ -20,15 +22,26 @@ import androidx.preference.SwitchPreference;
 
 import com.google.android.material.color.DynamicColors;
 
+import java.io.BufferedInputStream;
+import java.io.BufferedOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.OutputStream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
+
 import javax.inject.Inject;
 
 import dagger.hilt.android.AndroidEntryPoint;
+import io.reactivex.rxjava3.android.schedulers.AndroidSchedulers;
+import pl.huczeq.rtspplayer.AppExecutors;
 import pl.huczeq.rtspplayer.AppNavigator;
 import pl.huczeq.rtspplayer.AppThemeHelper;
 import pl.huczeq.rtspplayer.R;
 import pl.huczeq.rtspplayer.Settings;
 import pl.huczeq.rtspplayer.ui.selectcamera.SelectCameraActivity;
 import pl.huczeq.rtspplayer.ui.views.materialpreferences.ListDialogFragmentMaterial;
+import pl.huczeq.rtspplayer.util.AppLogger;
 
 @AndroidEntryPoint
 public class SettingsFragment extends PreferenceFragmentCompat implements Preference.OnPreferenceClickListener, SharedPreferences.OnSharedPreferenceChangeListener {
@@ -44,7 +57,7 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Prefer
     @Inject
     public AppThemeHelper themeHelper;
 
-    Preference restoreBackup, createBackup, aboutApp, showLicense, openAddModelForm, dynamicColors;
+    Preference restoreBackup, createBackup, aboutApp, showLicense, openAddModelForm, dynamicColors, exportLogs;
     Preference vlcOptions, cachingBufferSize, hardwareAcceleration, forceUseRtspTcp, autoEnterInPipMode;
     SwitchPreference startingCamera;
 
@@ -99,6 +112,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Prefer
         if(openAddModelForm != null) openAddModelForm.setOnPreferenceClickListener(this);
 
         settings.getSharedPreferences().registerOnSharedPreferenceChangeListener(this);
+
+        exportLogs = findPreference("exportLogs");
+        if(exportLogs != null) exportLogs.setOnPreferenceClickListener(this);
     }
 
     @Override
@@ -144,6 +160,9 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Prefer
             case Settings.ACTION.NEW_CAMERA_MODEL_REQUEST_FORM:
                 navigator.startNewCameraModelRequestForm();
                 break;
+            case "exportLogs":
+                createDocumentLauncher.launch("rtspplayer_logs.zip");
+                break;
         }
         return false;
     }
@@ -162,5 +181,86 @@ public class SettingsFragment extends PreferenceFragmentCompat implements Prefer
     private void updateVlcOptionsState() {
         cachingBufferSize.setEnabled(!settings.useExoPlayer());
         hardwareAcceleration.setEnabled(!settings.useExoPlayer());
+    }
+
+    @Inject
+    public AppExecutors executors;
+
+    private final ActivityResultLauncher<String> createDocumentLauncher = registerForActivityResult(
+            new ActivityResultContracts.CreateDocument("application/zip"),
+            uri -> {
+                if(uri != null) {
+                    executors.diskIO().execute(new Runnable() {
+                        @Override
+                        public void run() {
+                            exportLogs(uri, new Runnable() {
+                                @Override
+                                public void run() {
+                                    executors.mainThread().execute(new Runnable() {
+                                        @Override
+                                        public void run() {
+                                            Toast.makeText(getContext(), "Success", Toast.LENGTH_SHORT).show();
+                                        }
+                                    });
+                                }
+                            });
+                        }
+                    });
+                }
+            }
+    );
+
+    private void exportLogs(Uri uri, Runnable onFinish) {
+        File logDirectory = AppLogger.getLogsDir(getContext());
+
+        File[] files = logDirectory.listFiles();
+
+        try{
+            OutputStream output = getContext().getContentResolver().openOutputStream(uri);
+            if(output == null)
+                throw new Exception("Nie można otworzyć pliku docelowego");
+            try(ZipOutputStream zip = new ZipOutputStream(new BufferedOutputStream(output))) {
+                addDirectoryToZip(logDirectory, zip, "");
+            }
+            onFinish.run();
+        }catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
+    private void addDirectoryToZip(File directory, ZipOutputStream zip, String basePath) throws Exception {
+
+        File[] files = directory.listFiles();
+
+        if(files == null) {
+            return;
+        }
+
+        byte[] buffer = new byte[8192];
+
+        for(File file : files) {
+
+            if(file.isDirectory()) {
+                addDirectoryToZip(
+                        file,
+                        zip,
+                        basePath + file.getName() + "/"
+                );
+
+            }else if(file.isFile()) {
+                ZipEntry entry = new ZipEntry(basePath + file.getName());
+
+                zip.putNextEntry(entry);
+
+                try(BufferedInputStream input =
+                             new BufferedInputStream(new FileInputStream(file))) {
+                    int count;
+                    while((count = input.read(buffer)) != -1) {
+                        zip.write(buffer, 0, count);
+                    }
+                }
+                zip.closeEntry();
+            }
+        }
     }
 }

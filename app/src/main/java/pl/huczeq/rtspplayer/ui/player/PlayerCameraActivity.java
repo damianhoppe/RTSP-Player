@@ -60,6 +60,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.base.Strings;
 
+import org.tinylog.Logger;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
@@ -179,6 +181,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
         @RequiresApi(api = Build.VERSION_CODES.CINNAMON_BUN)
         @Override
         public void onFinished() {
+            Logger.debug("playbackTimeoutTimer.onFinished");
             if(localNetworkPermissionSnackbar != null && localNetworkPermissionSnackbar.isShown())
                 return;
             if(dialog != null && dialog.isShowing())
@@ -191,6 +194,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
     });
 
     private final ActivityResultLauncher<String> requestLocalNetworkPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(), isGranted -> {
+        Logger.debug("requestLocalNetworkPermission, isGranted=" + isGranted);
         localNetworkPermissionDenied = !isGranted;
         if(isGranted) {
             reconnect();
@@ -225,6 +229,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Logger.debug("onCreate");
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
@@ -287,16 +292,19 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
         this.player.setMute(mute);
         updateVolumeButtonIcon();
 
+        Logger.debug("onCreate");
         player.attachView(this.binding.playerView);
 
         this.player.registerEventListener(new PlayerEventListener() {
             @Override
             public void onStartRendering() {
+                Logger.debug("onStartRendering");
                 onPlayingStarted();
             }
 
             @Override
             public void onPlaying() {
+                Logger.debug("onPlaying");
                 if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
                     playbackTimeoutTimer.stopWithoutNotifying();
                 }
@@ -308,11 +316,13 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
 
             @Override
             public void onEndReached() {
+                Logger.debug("onEndReached");
                 onPlayingStopped();
             }
 
             @Override
             public void onEncounteredError() {
+                Logger.debug("onEncounteredError");
                 onPlayingStopped();
                 if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
                     playbackTimeoutTimer.stop();
@@ -373,6 +383,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
 
     @Override
     protected void onPause() {
+        Logger.debug("onPause");
         super.onPause();
         binding.playerView.cancelFrameCapture();
     }
@@ -422,6 +433,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
 
     @Override
     protected void onNewIntent(Intent intent) {
+        Logger.debug("onNewIntent");
         super.onNewIntent(intent);
         PlayerCameraViewModel.Params params = buildParams(intent);
         if(params == null) {
@@ -435,6 +447,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
 
     @Override
     protected void onResume() {
+        Logger.debug("onResume");
         super.onResume();
 
         if(!player.isViewAttached())
@@ -455,6 +468,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
 
     @Override
     protected void onStart() {
+        Logger.debug("onStart");
         super.onStart();
         if(orientationListener != null)
             orientationListener.enable();
@@ -462,6 +476,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
 
     @Override
     protected void onStop() {
+        Logger.debug("onStop");
         super.onStop();
         binding.playerView.getPlayerSurfaceView().animate().cancel();
         binding.playerView.getPlayerSurfaceView().setTranslationX(0f);
@@ -476,6 +491,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
 
     @Override
     protected void onDestroy() {
+        Logger.debug("onDestroy");
         super.onDestroy();
         pictureInPictureParamsBuilder = null;
         player.detachView();
@@ -484,6 +500,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
 
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
+        Logger.debug("onWindowFocusChanged(" + hasFocus + ")");
         super.onWindowFocusChanged(hasFocus);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             if(isInPictureInPictureMode())
@@ -496,6 +513,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
 
     @Override
     public void onConfigurationChanged(@NonNull Configuration newConfig) {
+        Logger.debug("onConfigurationChanged");
         super.onConfigurationChanged(newConfig);
         if(lastScreenOrientation == newConfig.orientation)
             return;
@@ -717,6 +735,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
     }
 
     private void startPlaying() {
+        Logger.debug("startPlaying");
         binding.llReconnect.setVisibility(View.GONE);
         binding.pBLoading.setVisibility(View.VISIBLE);
         viewModel.stopReconnectTimer();
@@ -727,6 +746,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
     }
 
     private void onPlayingStarted() {
+        Logger.debug("onPlayingStarted");
         binding.pBLoading.setVisibility(View.INVISIBLE);
         updateVolumeButtonIcon();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && isPipModeAvailable()) {
@@ -742,6 +762,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
     }
 
     private void onPlayingStopped() {
+        Logger.debug("onPlayingStopped");
         this.binding.playerView.cancelFrameCapture();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && isPipModeAvailable() && pictureInPictureParamsBuilder != null) {
             pictureInPictureParamsBuilder.setAutoEnterEnabled(false);
@@ -803,6 +824,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
             public void onAvailable(@NonNull Network network) {
                 super.onAvailable(network);
                 runOnUiThread(() -> {
+                    Logger.debug("onNetworkAvailable");
                     if(networkCallback == null)
                         return;
                     disableNetworkCallback();
@@ -951,6 +973,7 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
 
     @Override
     public void onVideoBoundsChanged(Rect videoBounds) {
+        Logger.debug("onVideoBoundsChanged(" + videoBounds.toShortString() + ")");
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
             return;
 

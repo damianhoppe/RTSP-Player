@@ -11,6 +11,8 @@ import android.util.AttributeSet;
 
 import androidx.collection.ArraySet;
 
+import org.tinylog.Logger;
+
 import java.util.Objects;
 import java.util.Set;
 
@@ -83,6 +85,7 @@ public class PlayerSurfaceView extends GLSurfaceView implements VideoInfoChangeL
 
             @Override
             public void onFirstFrameRendered() {
+                Logger.debug("onFirstFrameRendered");
                 if(onFirstFrameRenderedListener != null)
                     onFirstFrameRenderedListener.onFirstFrameRendered();
             }
@@ -105,22 +108,27 @@ public class PlayerSurfaceView extends GLSurfaceView implements VideoInfoChangeL
 
         setBackgroundColor(Color.argb(0x00,0,0,0));
         getHolder().setFormat(PixelFormat.OPAQUE);
+        Logger.debug("initialized");
     }
 
     @Override
     public void onVideoLayoutChanged(VideoLayout newVideoLayout) {
+        Logger.debug("onVideoLayoutChanged(" + Objects.toString(newVideoLayout, "null") + ")");
         if(Objects.equals(this.videoLayout, newVideoLayout))
             return;
+        Logger.debug("onVideoLayoutChanged(" + Objects.toString(videoLayout, "null") + ")");
         this.videoLayout = newVideoLayout;
-        queueEvent(() -> this.renderer.onVideoLayoutChanged(videoLayout));
-        if(newVideoLayout == null || newVideoLayout.getVisibleWidth() == 0 || newVideoLayout.getVisibleHeight() == 0) {
+        queueEvent(() -> this.renderer.onVideoLayoutChanged(newVideoLayout));
+        if(newVideoLayout == null || newVideoLayout.getVisibleWidth() <= 0 || newVideoLayout.getVisibleHeight() <= 0) {
             return;
         }
+        Logger.debug("getHolder().setFixedSize()");
         getHolder().setFixedSize(newVideoLayout.getVisibleWidth(), newVideoLayout.getVisibleHeight());
     }
 
     @Override
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        Logger.debug("onSizeChanged(" + w + ", " + h + ", " + oldw + ", " + oldh + ")");
         super.onSizeChanged(w, h, oldw, oldh);
         requestRender();
         Rect videoBounds = new Rect();
@@ -132,7 +140,8 @@ public class PlayerSurfaceView extends GLSurfaceView implements VideoInfoChangeL
         if(Objects.equals(this.videoBounds, videoBounds))
             return;
         this.videoBounds = videoBounds;
-        onVideoBoundsChangeListener.onVideoBoundsChanged(videoBounds);
+        if(onVideoBoundsChangeListener != null)
+            onVideoBoundsChangeListener.onVideoBoundsChanged(videoBounds);
     }
 
     private int captureFrameIndex = 0;
