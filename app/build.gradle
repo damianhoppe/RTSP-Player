@@ -45,6 +45,9 @@ android {
             buildConfigField("String", "URL_ADD_MODEL_FORM", "\"${urlAddModelForm}\"")
         }
         debug {
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro', 'proguard-rules-debug.pro'
             versionNameSuffix "-debug"
             buildConfigField("String", "BUILD_TIME", "\"${buildTime("yyyy-MM-dd HH:mm:ss")}\"")
             buildConfigField("String", "SITE_URL", "\"${appSiteUrl}\"")
