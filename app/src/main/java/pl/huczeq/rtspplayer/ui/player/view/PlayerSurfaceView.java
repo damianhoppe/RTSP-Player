@@ -112,8 +112,8 @@ public class PlayerSurfaceView extends GLSurfaceView implements VideoInfoChangeL
         if(Objects.equals(this.videoLayout, newVideoLayout))
             return;
         this.videoLayout = newVideoLayout;
-        queueEvent(() -> this.renderer.onVideoLayoutChanged(videoLayout));
-        if(newVideoLayout == null || newVideoLayout.getVisibleWidth() == 0 || newVideoLayout.getVisibleHeight() == 0) {
+        queueEvent(() -> this.renderer.onVideoLayoutChanged(newVideoLayout));
+        if(newVideoLayout == null || newVideoLayout.getVisibleWidth() <= 0 || newVideoLayout.getVisibleHeight() <= 0) {
             return;
         }
         getHolder().setFixedSize(newVideoLayout.getVisibleWidth(), newVideoLayout.getVisibleHeight());
@@ -132,7 +132,8 @@ public class PlayerSurfaceView extends GLSurfaceView implements VideoInfoChangeL
         if(Objects.equals(this.videoBounds, videoBounds))
             return;
         this.videoBounds = videoBounds;
-        onVideoBoundsChangeListener.onVideoBoundsChanged(videoBounds);
+        if(onVideoBoundsChangeListener != null)
+            onVideoBoundsChangeListener.onVideoBoundsChanged(videoBounds);
     }
 
     private int captureFrameIndex = 0;

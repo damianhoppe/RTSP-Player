@@ -234,9 +234,11 @@ public class PlayerView extends FrameLayout implements VideoInfoChangeListenerPr
     private final VideoInfoChangeListener videoInfoChangeListener = new VideoInfoChangeListener() {
         @Override
         public void onVideoLayoutChanged(VideoLayout videoLayout) {
-            PlayerView.this.videoLayout = videoLayout;
-            playerSurfaceView.onVideoLayoutChanged(videoLayout);
-            updateSurfaceSize();
+            post(() -> {
+                PlayerView.this.videoLayout = videoLayout;
+                playerSurfaceView.onVideoLayoutChanged(videoLayout);
+                updateSurfaceSize();
+            });
         }
     };
 
@@ -255,18 +257,25 @@ public class PlayerView extends FrameLayout implements VideoInfoChangeListenerPr
         int width = getWidth();
         int height = getHeight();
 
-        float videoAspectRatio = videoLayout.getHeightToWidthRatio();
-        float surfaceAspectRatio = (float)height / width;
-
-        float aspectDeformation = videoAspectRatio / surfaceAspectRatio - 1;
-        if(aspectDeformation < 0) {
-            height = (int) (width * videoAspectRatio);
+        if(width <= 0 || height <= 0) {
+            width = 1;
+            height = 1;
         }else {
-            width = (int) (height / videoAspectRatio);
+            float videoAspectRatio = videoLayout.getHeightToWidthRatio();
+            float surfaceAspectRatio = (float)height / width;
+
+            float aspectDeformation = videoAspectRatio / surfaceAspectRatio - 1;
+            if(aspectDeformation < 0) {
+                height = (int) (width * videoAspectRatio);
+            }else {
+                width = (int) (height / videoAspectRatio);
+            }
         }
 
-        FrameLayout.LayoutParams params =
-                (FrameLayout.LayoutParams) playerSurfaceView.getLayoutParams();
+        FrameLayout.LayoutParams params = (FrameLayout.LayoutParams) playerSurfaceView.getLayoutParams();
+
+        if(params.width == width && params.height == height)
+            return;
 
         params.width = width;
         params.height = height;
