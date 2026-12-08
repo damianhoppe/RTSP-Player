@@ -1,3 +1,4 @@
+import com.android.build.api.variant.FilterConfiguration
 import java.text.SimpleDateFormat
 
 plugins {
@@ -83,6 +84,18 @@ android {
         targetCompatibility JavaVersion.VERSION_11
     }
     namespace = 'pl.huczeq.rtspplayer'
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.outputs.each { output ->
+            def abi = output.filters.find {
+                it.filterType == FilterConfiguration.FilterType.ABI
+            }?.identifier ?: 'universal'
+
+            output.outputFileName.set("rtspplayer-${output.versionName.get()}-${abi}.apk")
+        }
+    }
 }
 
 dependencies {
