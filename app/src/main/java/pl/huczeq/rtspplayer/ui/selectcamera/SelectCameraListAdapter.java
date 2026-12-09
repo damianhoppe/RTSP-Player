@@ -60,16 +60,16 @@ public class SelectCameraListAdapter extends BaseRecyclerViewAdapter<Camera, Sel
         cameraViewHolder.itemView.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View view) {
-                if(cameraViewHolder.getAdapterPosition() == RecyclerView.NO_POSITION)
+                if(cameraViewHolder.getBindingAdapterPosition() == RecyclerView.NO_POSITION)
                     return;
-                if(cameraViewHolder.getAdapterPosition() == 0) {
+                if(cameraViewHolder.getBindingAdapterPosition() == 0) {
                     selectedId = 0;
                 }else {
-                    Camera camera = dataSet.get(cameraViewHolder.getAdapterPosition()-1);
+                    Camera camera = dataSet.get(cameraViewHolder.getBindingAdapterPosition()-1);
                     selectedId = camera.getCameraInstance().getId();
                 }
                 notifyItemChanged(lastSelectedIndex);
-                lastSelectedIndex = cameraViewHolder.getAdapterPosition();
+                lastSelectedIndex = cameraViewHolder.getBindingAdapterPosition();
                 cameraViewHolder.radioButton.setChecked(true);
             }
         });
@@ -96,13 +96,13 @@ public class SelectCameraListAdapter extends BaseRecyclerViewAdapter<Camera, Sel
         }
         holder.radioButton.setChecked(selected);
         if(selected)
-            lastSelectedIndex = holder.getAdapterPosition();
+            lastSelectedIndex = holder.getBindingAdapterPosition();
 
         if(holder.disposableObserver == null) {
             holder.disposableObserver = new DisposableObserver<String>() {
                 @Override
                 public void onNext(@io.reactivex.rxjava3.annotations.NonNull String thumbnailName) {
-                    Camera camera = dataSet.get(holder.getAdapterPosition() - 1);
+                    Camera camera = dataSet.get(holder.getBindingAdapterPosition() - 1);
                     if(camera == null)
                         return;
                     if(thumbnailName.equals(camera.getCameraInstance().getPreviewImg()))
