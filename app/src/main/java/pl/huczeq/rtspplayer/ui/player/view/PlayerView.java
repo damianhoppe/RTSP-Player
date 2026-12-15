@@ -92,6 +92,7 @@ public class PlayerView extends FrameLayout implements VideoInfoChangeListenerPr
         this.playerSurfaceView.setOnVideoBoundsChanged(new OnVideoBoundsChangeListener() {
             @Override
             public void onVideoBoundsChanged(Rect videoBounds) {
+                transformController.ensureValidVideoTransform();
                 for (OnVideoBoundsChangeListener listener : onVideoBoundsChangeListeners) {
                     listener.onVideoBoundsChanged(videoBounds);
                 }

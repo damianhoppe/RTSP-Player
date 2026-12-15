@@ -79,13 +79,13 @@ public class PlayerTransformController implements View.OnTouchListener {
 
                 matrix.postTranslate(dy, dx);
 
-                if(clampMatrixTranslation(true, true)) {
+                if(clampMatrixTranslation(true, true).exceededBothAxes) {
                     overScroller.forceFinished(true);
-                    return;
+                }else {
+                    view.postOnAnimation(this);
                 }
-                applyTransformation();
 
-                view.postOnAnimation(this);
+                applyTransformation();
             }else {
                 flingRunning = false;
             }
@@ -138,8 +138,9 @@ public class PlayerTransformController implements View.OnTouchListener {
         }
 
         if(matrixUpdated) {
-            clampMatrixTranslation(isClampingEnabled || !swipeGestureAvailable, true);
-            applyTransformation();
+            if(clampMatrixTranslation(isClampingEnabled || !swipeGestureAvailable, true).exceededAtLeastOneAxis) {
+                applyTransformation();
+            }
         }
         return true;
     }
@@ -153,17 +154,17 @@ public class PlayerTransformController implements View.OnTouchListener {
 
         float translationX = matrixValues[Matrix.MTRANS_X];
 
-        float leftOffset = (view.getMeasuredWidth() - playerView.getMeasuredWidth()) / 2f;
+        float leftOffset = (view.getWidth() - playerView.getWidth()) / 2f;
 
-        float center = (view.getMeasuredWidth()
-                - playerView.getMeasuredWidth() * presentScale) / 2f - leftOffset;
+        float center = (view.getWidth()
+                - playerView.getWidth() * presentScale) / 2f - leftOffset;
 
         float min = center;
         float max = center;
 
-        if(playerView.getMeasuredWidth() * presentScale > view.getMeasuredWidth()) {
-            float space = (playerView.getMeasuredWidth() * presentScale
-                    - view.getMeasuredWidth()) / 2f;
+        if(playerView.getWidth() * presentScale > view.getWidth()) {
+            float space = (playerView.getWidth() * presentScale
+                    - view.getWidth()) / 2f;
 
             min -= space;
             max += space;
@@ -173,17 +174,17 @@ public class PlayerTransformController implements View.OnTouchListener {
     }
 
     private float getTranslationXOverflow(float translationX) {
-        float leftOffset = (view.getMeasuredWidth() - playerView.getMeasuredWidth()) / 2f;
+        float leftOffset = (view.getWidth() - playerView.getWidth()) / 2f;
 
-        float center = (view.getMeasuredWidth()
-                - playerView.getMeasuredWidth() * presentScale) / 2f - leftOffset;
+        float center = (view.getWidth()
+                - playerView.getWidth() * presentScale) / 2f - leftOffset;
 
         float min = center;
         float max = center;
 
-        if(playerView.getMeasuredWidth() * presentScale > view.getMeasuredWidth()) {
-            float space = (playerView.getMeasuredWidth() * presentScale
-                    - view.getMeasuredWidth()) / 2f;
+        if(playerView.getWidth() * presentScale > view.getWidth()) {
+            float space = (playerView.getWidth() * presentScale
+                    - view.getWidth()) / 2f;
 
             min -= space;
             max += space;
@@ -209,9 +210,16 @@ public class PlayerTransformController implements View.OnTouchListener {
             if(isDuringTouch)
                 return;
         }
-        if(clampMatrixTranslation(true, true)) {
+        if(clampMatrixTranslation(true, true).exceededAtLeastOneAxis) {
             applyTransformation();
         }
+    }
+
+    public void cancelAnimations() {
+        if(scaleAnimator != null)
+            scaleAnimator.cancel();
+        if(translationAnimator != null)
+            translationAnimator.cancel();
     }
 
     public interface OnSwipeListener {
@@ -254,8 +262,8 @@ public class PlayerTransformController implements View.OnTouchListener {
     }
 
     private void clearScaleAnimation() {
-        if(scaleAnimator != null)
-            scaleAnimator.cancel();
+//        if(scaleAnimator != null)
+//            scaleAnimator.cancel();
     }
 
     private PointF calculateClampedTranslationWithScale(float scale, float pointX, float pointY) {
@@ -266,11 +274,11 @@ public class PlayerTransformController implements View.OnTouchListener {
         float[] mv = new float[9];
         m.getValues(mv);
 
-        float leftOffset = (view.getMeasuredWidth() - playerView.getMeasuredWidth()) / 2f;
-        float clampedX = getFittedTranslation(mv[Matrix.MTRANS_X], view.getMeasuredWidth(), playerView.getMeasuredWidth(), scale, leftOffset);
+        float leftOffset = (view.getWidth() - playerView.getWidth()) / 2f;
+        float clampedX = getFittedTranslation(mv[Matrix.MTRANS_X], view.getWidth(), playerView.getWidth(), scale, leftOffset);
 
-        float topOffset = (view.getMeasuredHeight() - playerView.getMeasuredHeight()) / 2f;
-        float clampedY = getFittedTranslation(mv[Matrix.MTRANS_Y], view.getMeasuredHeight(), playerView.getMeasuredHeight(), scale, topOffset);
+        float topOffset = (view.getHeight() - playerView.getHeight()) / 2f;
+        float clampedY = getFittedTranslation(mv[Matrix.MTRANS_Y], view.getHeight(), playerView.getHeight(), scale, topOffset);
 
         return new PointF(
                 mv[Matrix.MTRANS_X] + clampedX,
@@ -281,8 +289,8 @@ public class PlayerTransformController implements View.OnTouchListener {
     private void animateToScale(float targetScale) {
         animateToScale(
                 targetScale,
-                view.getMeasuredWidth() / 2f,
-                view.getMeasuredHeight() / 2f
+                view.getWidth() / 2f,
+                view.getHeight() / 2f
         );
     }
 
@@ -341,7 +349,9 @@ public class PlayerTransformController implements View.OnTouchListener {
             @Override
             public void onAnimationEnd(Animator animation) {
                 super.onAnimationEnd(animation);
-                clampMatrixTranslation(true, true);
+                if(clampMatrixTranslation(true, true).exceededAtLeastOneAxis) {
+                    applyTransformation();
+                }
             }
         });
 
@@ -368,7 +378,6 @@ public class PlayerTransformController implements View.OnTouchListener {
                 float currentX = matrixValues[Matrix.MTRANS_X];
                 matrix.postTranslate(newX - currentX, 0);
                 clampMatrixTranslation(false, true);
-
                 applyTransformation();
             }
         });
@@ -393,16 +402,30 @@ public class PlayerTransformController implements View.OnTouchListener {
     }
 
     private float calculateClampedXTranslation(float presentXTranslation) {
-        float leftOffset = (view.getMeasuredWidth() - playerView.getMeasuredWidth()) / 2f;
-        return getFittedTranslation(presentXTranslation, view.getMeasuredWidth(), playerView.getMeasuredWidth(), presentScale, leftOffset);
+        float leftOffset = (view.getWidth() - playerView.getWidth()) / 2f;
+        return getFittedTranslation(presentXTranslation, view.getWidth(), playerView.getWidth(), presentScale, leftOffset);
     }
 
     private float calculateClampedYTranslation(float presentYTranslation) {
-        float topOffset = (view.getMeasuredHeight() - playerView.getMeasuredHeight()) / 2f;
-        return getFittedTranslation(presentYTranslation, view.getMeasuredHeight(), playerView.getMeasuredHeight(), presentScale, topOffset);
+        float topOffset = (view.getHeight() - playerView.getHeight()) / 2f;
+        return getFittedTranslation(presentYTranslation, view.getHeight(), playerView.getHeight(), presentScale, topOffset);
     }
 
-    private boolean clampMatrixTranslation(boolean clampX, boolean clampY) {
+    private static class ClampResult {
+        public final boolean exceededX;
+        public final boolean exceededY;
+        public final boolean exceededBothAxes;
+        public final boolean exceededAtLeastOneAxis;
+
+        private ClampResult(boolean exceededX, boolean exceededY) {
+            this.exceededX = exceededX;
+            this.exceededY = exceededY;
+            this.exceededBothAxes = exceededX && exceededY;
+            this.exceededAtLeastOneAxis = exceededX || exceededY;
+        }
+    }
+
+    private ClampResult clampMatrixTranslation(boolean clampX, boolean clampY) {
         matrix.getValues(matrixValues);
 
         float dx = 0, dy = 0;
@@ -417,15 +440,18 @@ public class PlayerTransformController implements View.OnTouchListener {
 
         matrix.postTranslate(dx, dy);
 
-        return dx > 0 && dy > 0;
+        return new ClampResult(
+                dx != 0,
+                dy != 0
+        );
     }
 
     private float calculateFillScale() {
-        float viewportWidth = view.getMeasuredWidth();
-        float viewportHeight = view.getMeasuredHeight();
+        float viewportWidth = view.getWidth();
+        float viewportHeight = view.getHeight();
 
-        float videoWidth = playerView.getMeasuredWidth();
-        float videoHeight = playerView.getMeasuredHeight();
+        float videoWidth = playerView.getWidth();
+        float videoHeight = playerView.getHeight();
 
         if(viewportWidth <= 0 || viewportHeight <= 0 ||
                 videoWidth <= 0 || videoHeight <= 0) {
@@ -467,8 +493,8 @@ public class PlayerTransformController implements View.OnTouchListener {
 
         @Override
         public boolean onScale(ScaleGestureDetector detector) {
-            float topSurfaceOffset = (view.getMeasuredHeight() - playerView.getMeasuredHeight())/2f;
-            float leftSurfaceOffset = (view.getMeasuredWidth() - playerView.getMeasuredWidth())/2f;
+            float topSurfaceOffset = (view.getHeight() - playerView.getHeight())/2f;
+            float leftSurfaceOffset = (view.getWidth() - playerView.getWidth())/2f;
 
             float pointX = detector.getFocusX() - leftSurfaceOffset;
             float pointY = detector.getFocusY() - topSurfaceOffset;
@@ -537,8 +563,8 @@ public class PlayerTransformController implements View.OnTouchListener {
                 return false;
 
             if(e.getActionMasked() == MotionEvent.ACTION_UP) {
-                float topSurfaceOffset = (view.getMeasuredHeight() - playerView.getMeasuredHeight())/2f;
-                float leftSurfaceOffset = (view.getMeasuredWidth() - playerView.getMeasuredWidth())/2f;
+                float topSurfaceOffset = (view.getHeight() - playerView.getHeight())/2f;
+                float leftSurfaceOffset = (view.getWidth() - playerView.getWidth())/2f;
 
                 float pointX = e.getX() - leftSurfaceOffset;
                 float pointY = e.getY() - topSurfaceOffset;
@@ -772,7 +798,6 @@ public class PlayerTransformController implements View.OnTouchListener {
         presentScale = scale;
 
         clampMatrixTranslation(true, true);
-
         applyTransformation();
     }
 
