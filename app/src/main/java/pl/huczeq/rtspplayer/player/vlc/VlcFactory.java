@@ -13,7 +13,7 @@ import pl.huczeq.rtspplayer.Settings;
 public class VlcFactory {
 
     public static ArrayList<String> buildArgumentList(Settings settings, String... params) {
-        ArrayList<String> args = new ArrayList<>(Arrays.asList("--vout=android-display,none"));
+        ArrayList<String> args = new ArrayList<>(Arrays.asList("--vout=android_display,none"));
 
         args.add("--avcodec-skiploopfilter");
         args.add("0");
