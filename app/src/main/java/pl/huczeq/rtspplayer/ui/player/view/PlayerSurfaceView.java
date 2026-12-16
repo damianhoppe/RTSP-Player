@@ -8,6 +8,7 @@ import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
 import android.opengl.GLSurfaceView;
 import android.util.AttributeSet;
+import android.view.View;
 
 import androidx.collection.ArraySet;
 
@@ -25,7 +26,7 @@ public class PlayerSurfaceView extends GLSurfaceView implements VideoInfoChangeL
 
     private VideoLayout videoLayout;
     private PlayerRenderer renderer;
-    private PlayerView.OnVideoBoundsChangeListener onVideoBoundsChangeListener;
+    private OnVideoBoundsChangeListener onVideoBoundsChangeListener;
     private OnFirstFrameRenderedListener onFirstFrameRenderedListener;
 
     private Rect videoBounds;
@@ -105,6 +106,21 @@ public class PlayerSurfaceView extends GLSurfaceView implements VideoInfoChangeL
 
         setBackgroundColor(Color.argb(0x00,0,0,0));
         getHolder().setFormat(PixelFormat.OPAQUE);
+
+        addOnLayoutChangeListener(new OnLayoutChangeListener() {
+            @Override
+            public void onLayoutChange(View view, int left, int top, int right, int bottom, int oldLeft, int oldTop, int oldRight, int oldBottom) {
+                Rect videoBounds = new Rect();
+                if(getWidth() <= 0 || getHeight() <= 0 || !getGlobalVisibleRect(videoBounds)) {
+                    videoBounds.setEmpty();
+                }
+                if(Objects.equals(PlayerSurfaceView.this.videoBounds, videoBounds))
+                    return;
+                PlayerSurfaceView.this.videoBounds = videoBounds;
+                if(onVideoBoundsChangeListener != null)
+                    onVideoBoundsChangeListener.onVideoBoundsChanged(videoBounds);
+            }
+        });
     }
 
     @Override
@@ -123,17 +139,6 @@ public class PlayerSurfaceView extends GLSurfaceView implements VideoInfoChangeL
     protected void onSizeChanged(int w, int h, int oldw, int oldh) {
         super.onSizeChanged(w, h, oldw, oldh);
         requestRender();
-        Rect videoBounds = new Rect();
-        if(getLayoutParams() == null || getLayoutParams().width <= 1 || getLayoutParams().height <= 1) {
-            videoBounds.set(0,0,0,0);
-        }else {
-            this.getGlobalVisibleRect(videoBounds);
-        }
-        if(Objects.equals(this.videoBounds, videoBounds))
-            return;
-        this.videoBounds = videoBounds;
-        if(onVideoBoundsChangeListener != null)
-            onVideoBoundsChangeListener.onVideoBoundsChanged(videoBounds);
     }
 
     private int captureFrameIndex = 0;
@@ -180,7 +185,7 @@ public class PlayerSurfaceView extends GLSurfaceView implements VideoInfoChangeL
         this.renderer.setRendererCallback(callback);
     }
 
-    public void setOnVideoBoundsChanged(PlayerView.OnVideoBoundsChangeListener onVideoBoundsChangeListener) {
+    public void setOnVideoBoundsChanged(OnVideoBoundsChangeListener onVideoBoundsChangeListener) {
         this.onVideoBoundsChangeListener = onVideoBoundsChangeListener;
     }
 
@@ -194,5 +199,9 @@ public class PlayerSurfaceView extends GLSurfaceView implements VideoInfoChangeL
 
     public interface OnFirstFrameRenderedListener {
         void onFirstFrameRendered();
+    }
+
+    public interface OnVideoBoundsChangeListener {
+        void onVideoBoundsChanged(Rect videoBounds);
     }
 }

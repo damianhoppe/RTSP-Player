@@ -5,6 +5,7 @@ import android.graphics.Matrix;
 import android.graphics.Rect;
 import android.graphics.SurfaceTexture;
 import android.util.AttributeSet;
+import android.util.Rational;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
@@ -36,6 +37,7 @@ public class PlayerView extends FrameLayout implements VideoInfoChangeListenerPr
     private final Set<SurfaceLifecycleListener> surfaceLifecycleListeners = new ArraySet<>();
     private final Set<OnVideoBoundsChangeListener> onVideoBoundsChangeListeners = new ArraySet<>();
     private VideoLayout videoLayout;
+    private Rational videoAspectRatio;
 
     @Getter
     private final PlayerEventListener playerEventListener = new PlayerEventListener() {
@@ -89,12 +91,12 @@ public class PlayerView extends FrameLayout implements VideoInfoChangeListenerPr
                 }
             }
         });
-        this.playerSurfaceView.setOnVideoBoundsChanged(new OnVideoBoundsChangeListener() {
+        this.playerSurfaceView.setOnVideoBoundsChanged(new PlayerSurfaceView.OnVideoBoundsChangeListener() {
             @Override
             public void onVideoBoundsChanged(Rect videoBounds) {
                 transformController.ensureValidVideoTransform();
                 for (OnVideoBoundsChangeListener listener : onVideoBoundsChangeListeners) {
-                    listener.onVideoBoundsChanged(videoBounds);
+                    listener.onVideoBoundsChanged(videoBounds, videoAspectRatio);
                 }
             }
         });
@@ -237,6 +239,7 @@ public class PlayerView extends FrameLayout implements VideoInfoChangeListenerPr
         public void onVideoLayoutChanged(VideoLayout videoLayout) {
             post(() -> {
                 PlayerView.this.videoLayout = videoLayout;
+                PlayerView.this.videoAspectRatio = new Rational(videoLayout.getVisibleWidth(), videoLayout.getVisibleHeight());
                 playerSurfaceView.onVideoLayoutChanged(videoLayout);
                 updateSurfaceSize();
             });
@@ -317,7 +320,7 @@ public class PlayerView extends FrameLayout implements VideoInfoChangeListenerPr
     }
 
     public interface OnVideoBoundsChangeListener {
-        void onVideoBoundsChanged(Rect videoBounds);
+        void onVideoBoundsChanged(Rect videoBounds, Rational aspectRatio);
     }
 
     public PlayerTransformController getTransformController() {

@@ -62,6 +62,7 @@ import com.google.common.base.Strings;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 import javax.inject.Inject;
@@ -122,6 +123,8 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
     private final Rational MIN_PIP_ASPECT_RATION = new Rational(100,239);
     private final Rational MAX_PIP_ASPECT_RATION = new Rational(239,100);
     private final Rational DEFAULT_PIP_ASPECT_RATION = new Rational(16,9);
+    private Rational currentVideoAspectRatio = null;
+    private Rect currentVideoBounds = null;
 
     private final Timer playerControlVisibilityTimer = new Timer(3000, new Timer.Callback() {
         @Override
@@ -939,19 +942,12 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
         return rational;
     }
 
-    private Rect calculateVideoBoundsInWindow(Rect videoBoundsInPlayerView) {
-        int[] location = new int[2];
-        binding.playerView.getLocationInWindow(location);
-
-        Rect result = new Rect(videoBoundsInPlayerView);
-        result.offset(location[0], location[1]);
-
-        return result;
-    }
-
     @Override
-    public void onVideoBoundsChanged(Rect videoBounds) {
+    public void onVideoBoundsChanged(Rect videoBounds, Rational aspectRatio) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O)
+            return;
+
+        if(videoBounds.isEmpty())
             return;
 
         if(!isPipModeAvailable())
@@ -960,20 +956,35 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
         if(pictureInPictureParamsBuilder == null)
             return;
 
-        Rational videoAspectRatio;
+        if(isFinishing() || isDestroyed())
+            return;
 
-        if(videoBounds == null || videoBounds.width() <= 1 || videoBounds.height() <= 1) {
-            videoAspectRatio = DEFAULT_PIP_ASPECT_RATION;
-            videoBounds = new Rect(0,0,0,0);
-        }else {
-            videoAspectRatio = new Rational(videoBounds.width(), videoBounds.height());
-            videoBounds = calculateVideoBoundsInWindow(videoBounds);
+        Rational videoAspectRatio = (aspectRatio == null)?
+                DEFAULT_PIP_ASPECT_RATION
+                :
+                clampRational(aspectRatio);
+
+        videoBounds = (videoBounds.width() <= 1 || videoBounds.height() <= 1)?
+                null
+                :
+                videoBounds;
+
+        boolean shouldUpdateAspectRatio = currentVideoAspectRatio == null || !Objects.equals(currentVideoAspectRatio, videoAspectRatio);
+        boolean shouldUpdateSourceRect = !isInPictureInPictureMode() && (!Objects.equals(currentVideoBounds, videoBounds));
+
+        if(!shouldUpdateAspectRatio && !shouldUpdateSourceRect)
+            return;
+
+        if(shouldUpdateAspectRatio) {
+            pictureInPictureParamsBuilder.setAspectRatio(videoAspectRatio);
+            this.currentVideoAspectRatio = videoAspectRatio;
         }
 
-        videoAspectRatio = clampRational(videoAspectRatio);
+        if(shouldUpdateSourceRect) {
+            pictureInPictureParamsBuilder.setSourceRectHint(videoBounds);
+            this.currentVideoBounds = videoBounds;
+        }
 
-        pictureInPictureParamsBuilder.setAspectRatio(videoAspectRatio);
-        pictureInPictureParamsBuilder.setSourceRectHint(videoBounds);
         setPictureInPictureParams(pictureInPictureParamsBuilder.build());
     }
 
