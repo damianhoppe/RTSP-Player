@@ -985,7 +985,9 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
             this.currentVideoBounds = videoBounds;
         }
 
-        setPictureInPictureParams(pictureInPictureParamsBuilder.build());
+        try {
+            setPictureInPictureParams(pictureInPictureParamsBuilder.build());
+        }catch(IllegalStateException ignored) {}
     }
 
     private class OrientationListener extends OrientationEventListener {
