@@ -52,10 +52,12 @@ public abstract class RtspPlayer {
     public final void detachView() {
         if(isSurfaceAttached())
             this.detachSurface();
+        this.videoInfoChangeListener = null;
+        if(attachedPlayerView != null)
+            return;
         unregisterEventListener(attachedPlayerView.getPlayerEventListener());
         this.attachedPlayerView.unregisterSurfaceLifecycleListener(this.surfaceLifecycleListener);
         this.attachedPlayerView = null;
-        this.videoInfoChangeListener = null;
     }
     protected final void onNewNewVideoLayout(VideoLayout videoLayout) {
         if(!isViewAttached() || this.videoInfoChangeListener == null)

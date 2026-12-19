@@ -170,6 +170,8 @@ public class ExoPlayerImpl extends RtspPlayer {
     @Override
     public void detachSurface() {
         player.clearVideoSurface();
+        if(this.surface == null)
+            return;
         this.surface.release();
         this.surface = null;
     }
