@@ -481,8 +481,10 @@ public class PlayerCameraActivity extends BaseActivity implements PlayerHandler,
     protected void onDestroy() {
         super.onDestroy();
         pictureInPictureParamsBuilder = null;
-        player.detachView();
-        player.release();
+        if(player != null) {
+            player.detachView();
+            player.release();
+        }
     }
 
     @Override
